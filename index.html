@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title> محيبس من راغب علي </title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"></script>
+
+<style>
+body{background:#0f172a;color:white;text-align:center;font-family:Arial}
+button{padding:8px 15px;margin:5px;font-size:16px;border:none;border-radius:8px}
+input{padding:8px;margin:5px;border-radius:6px;border:none}
+.player{display:inline-block;padding:10px;margin:5px;background:#1e293b;border-radius:10px}
+.teamA{background:#2563eb}
+.teamB{background:#dc2626}
+</style>
+</head>
+<body>
+
+<h1>🎭 محيبس أونلاين</h1>
+
+<div id="login">
+<input id="name" placeholder="اكتب اسمك">
+<input id="room" placeholder="رمز الغرفة">
+<br>
+<button onclick="joinRoom()">دخول الغرفة</button>
+<button onclick="createRoom()">إنشاء غرفة</button>
+</div>
+
+<h2 id="roomTitle"></h2>
+<div id="players"></div>
+<h2 id="info"></h2>
+<button id="startBtn" onclick="startGame()" style="display:none">ابدأ الجولة</button>
+
+<script>
+const firebaseConfig = {
+  apiKey: "PUT-YOUR-KEY",
+  authDomain: "PUT-YOUR-DOMAIN",
+  databaseURL: "PUT-YOUR-DATABASE",
+  projectId: "PUT-YOUR-ID",
+  storageBucket: "PUT-YOUR",
+  messagingSenderId: "PUT-YOUR",
+  appId: "PUT-YOUR"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let playerName="";
+let roomCode="";
+let ringHolder="";
+
+function createRoom(){
+  roomCode = Math.random().toString(36).substring(2,7);
+  document.getElementById("room").value=roomCode;
+  joinRoom();
+}
+
+function joinRoom(){
+  playerName=document.getElementById("name").value;
+  roomCode=document.getElementById("room").value;
+
+  if(!playerName || !roomCode)return alert("املأ المعلومات");
+
+  document.getElementById("login").style.display="none";
+  document.getElementById("roomTitle").innerText="الغرفة: "+roomCode;
+
+  db.ref("rooms/"+roomCode+"/players/"+playerName).set({
+    team: Math.random()>0.5?"A":"B",
+    score:0
+  });
+
+  db.ref("rooms/"+roomCode+"/players").on("value",snap=>{
+    const data=snap.val();
+    showPlayers(data);
+  });
+
+  document.getElementById("startBtn").style.display="inline-block";
+}
+
+function showPlayers(data){
+  let div=document.getElementById("players");
+  div.innerHTML="";
+  for(let p in data){
+    div.innerHTML+=`
+    <div class="player ${data[p].team==="A"?"teamA":"teamB"}">
+    ${p}<br>
+    <button onclick="guess('${p}')">اختر</button>
+    </div>`;
+  }
+}
+
+function startGame(){
+  db.ref("rooms/"+roomCode+"/players").once("value").then(snap=>{
+    let players=Object.keys(snap.val());
+    ringHolder=players[Math.floor(Math.random()*players.length)];
+    db.ref("rooms/"+roomCode+"/ring").set(ringHolder);
+    document.getElementById("info").innerText="تم توزيع المحيبس 👀";
+  });
+}
+
+function guess(name){
+  db.ref("rooms/"+roomCode+"/ring").once("value").then(snap=>{
+    if(name===snap.val()){
+      document.getElementById("info").innerText="🎉 تخمين صحيح!";
+    }else{
+      document.getElementById("info").innerText="❌ تخمين غلط!";
+    }
+  });
+}
+</script>
+
+</body>
+</html>
